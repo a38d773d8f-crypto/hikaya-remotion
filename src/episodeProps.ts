@@ -14,12 +14,9 @@ export interface HikayaBeat {
   title: string;
   subtitle?: string;
   bullets?: string[];
-  /** كلمة مفتاحية تُرسم لها أيقونة بسيطة متزامنة */
   keyword?: string;
   visualIcon: VisualIconKey;
-  /** مدة المشهد بالفريمات (30 إطار/ثانية) */
   durationInFrames: number;
-  /** تلوين المشهد */
   theme?: "light" | "dark";
 }
 
@@ -29,10 +26,7 @@ export interface HikayaProps {
   handle: string;
   outroCta: string;
   logoSrc: string;
-  /** مسار ملف الصوت في مجلد public (مثلاً public/voiceover.mp3) */
   audioSrc?: string;
-  /** صوت انتقال خفيف اختياري في public/whoosh.mp3 */
-  transitionSoundSrc?: string;
   palette: {
     creamBg: string;
     darkBg: string;
@@ -46,7 +40,7 @@ export interface HikayaProps {
 }
 
 export const FPS = 30;
-export const OUTRO_FRAMES = 90; // 3 ثوانٍ للخاتمة السريعة
+export const OUTRO_FRAMES = 90; // 3 ثوانٍ للخاتمة
 
 export const episodeProps: HikayaProps = {
   channelName: "حكايا الإيمان",
@@ -54,10 +48,8 @@ export const episodeProps: HikayaProps = {
   handle: "@Hikaya-aliman",
   outroCta: "اشترك في القناة وفعّل التنبيهات لتصلك القصة القادمة",
   logoSrc: staticFile("logo.png"),
-  // ضع ملف الصوت داخل مجلد public باسم voiceover.mp3 ليعمل تلقائياً
-  audioSrc: staticFile("voiceover.mp3"),
-  // اختياري: ضع whoosh.mp3 داخل public إن أردت صوت انتقال
-  transitionSoundSrc: undefined,
+  // اجعله undefined إذا لم ترفع public/voiceover.mp3 بعد، أو staticFile("voiceover.mp3") بعد رفعه
+  audioSrc: undefined,
   palette: {
     creamBg: "#F3E5D0",
     darkBg: "#1A120B",
@@ -82,7 +74,7 @@ export const episodeProps: HikayaProps = {
       id: "yaqub",
       tag: "قصة نبوية",
       title: "صبر يعقوب عليه السلام بلا شكوى",
-      subtitle: "فقد ابنه ثم أوذي وبقي قلبه معلقاً بالله",
+      subtitle: "فقد ابنه وبقي قلبه معلقاً بالله",
       keyword: "قلبه",
       visualIcon: "heart",
       durationInFrames: 140, // ~4.67 ثانية
@@ -120,4 +112,5 @@ export const BEATS_TOTAL_FRAMES = episodeProps.beats.reduce(
   0
 );
 
-export const TOTAL_FRAMES = BEATS_TOTAL_FRAMES + episodeProps.outroDurationInFrames;
+export const TOTAL_FRAMES =
+  BEATS_TOTAL_FRAMES + episodeProps.outroDurationInFrames;
