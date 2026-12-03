@@ -34,6 +34,81 @@ export interface HikayaProps {
   beats: HikayaBeat[];
 }
 
+const ArabicFontLoader: React.FC = () => (
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Tajawal:wght@500;700;800&display=swap"
+    rel="stylesheet"
+  />
+);
+
+const GeometricGraphic: React.FC<{
+  accentGold: string;
+  primaryDark: string;
+  isDark: boolean;
+}> = ({ accentGold, primaryDark, isDark }) => {
+  const frame = useCurrentFrame();
+  const slowRotate = interpolate(frame, [0, 300], [0, 45]);
+  const gentlePulse = 1 + Math.sin(frame / 14) * 0.03;
+
+  return (
+    <div
+      style={{
+        position: "relative",
+        width: "100%",
+        height: 210,
+        borderRadius: 20,
+        backgroundColor: isDark ? "#241B15" : "#FBF6EE",
+        border: `1.5px solid ${accentGold}66`,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        overflow: "hidden",
+      }}
+    >
+      <svg
+        width="180"
+        height="180"
+        viewBox="0 0 180 180"
+        style={{
+          transform: `scale(${gentlePulse})`,
+        }}
+      >
+        <g
+          transform={`translate(90, 90) rotate(${slowRotate})`}
+          stroke={accentGold}
+          strokeWidth="2"
+          fill="none"
+          opacity="0.65"
+        >
+          <rect x="-52" y="-52" width="104" height="104" rx="10" />
+          <rect
+            x="-52"
+            y="-52"
+            width="104"
+            height="104"
+            rx="10"
+            transform="rotate(45)"
+          />
+        </g>
+
+        <circle
+          cx="90"
+          cy="90"
+          r="34"
+          fill={isDark ? "#33261D" : "#EFE2CE"}
+          stroke={accentGold}
+          strokeWidth="2.5"
+        />
+
+        <path
+          d="M90 64 L96 82 L114 88 L96 94 L90 112 L84 94 L66 88 L84 82 Z"
+          fill={isDark ? accentGold : primaryDark}
+        />
+      </svg>
+    </div>
+  );
+};
+
 const BeatCard: React.FC<{
   beat: HikayaBeat;
   channelName: string;
@@ -55,18 +130,18 @@ const BeatCard: React.FC<{
   const { fps } = useVideoConfig();
 
   const variant = beat.variant ?? "light";
-  const bgColor =
-    variant === "dark" ? darkBg : variant === "warm" ? "#EBD8BE" : lightBg;
-  const textColor = variant === "dark" ? "#F7F2EA" : primaryDark;
-  const badgeBg = variant === "dark" ? accentGold : primaryDark;
+  const isDark = variant === "dark";
+  const bgColor = isDark ? darkBg : variant === "warm" ? "#EBD8BE" : lightBg;
+  const textColor = isDark ? "#F7F2EA" : primaryDark;
+  const badgeBg = isDark ? accentGold : primaryDark;
 
   const titleSpring = spring({
     frame,
     fps,
-    config: { damping: 15, stiffness: 150 },
+    config: { damping: 16, stiffness: 150 },
   });
 
-  const titleY = interpolate(titleSpring, [0, 1], [32, 0]);
+  const titleY = interpolate(titleSpring, [0, 1], [28, 0]);
   const titleOpacity = interpolate(frame, [0, 12], [0, 1], {
     extrapolateRight: "clamp",
   });
@@ -81,11 +156,13 @@ const BeatCard: React.FC<{
         backgroundColor: bgColor,
         color: textColor,
         direction: "rtl",
-        padding: 64,
-        fontFamily: "'Cairo', 'Tajawal', system-ui, sans-serif",
+        padding: 60,
+        fontFamily: "'Cairo', 'Tajawal', sans-serif",
         justifyContent: "space-between",
       }}
     >
+      <ArabicFontLoader />
+
       <div
         style={{
           display: "flex",
@@ -98,11 +175,11 @@ const BeatCard: React.FC<{
             <Img
               src={logoSrc}
               style={{
-                width: 68,
-                height: 68,
+                width: 66,
+                height: 66,
                 borderRadius: "50%",
                 objectFit: "cover",
-                border: `2px solid ${accentGold}`,
+                border: `2.5px solid ${accentGold}`,
               }}
             />
           )}
@@ -116,7 +193,7 @@ const BeatCard: React.FC<{
             style={{
               backgroundColor: badgeBg,
               color: "#FFFDF9",
-              padding: "10px 24px",
+              padding: "10px 26px",
               borderRadius: 999,
               fontSize: 22,
               fontWeight: 700,
@@ -134,18 +211,18 @@ const BeatCard: React.FC<{
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: hasSidePanel ? "1.1fr 0.9fr" : "1fr",
-          gap: 48,
+          gridTemplateColumns: hasSidePanel ? "1.12fr 0.88fr" : "1.25fr 0.75fr",
+          gap: 44,
           alignItems: "center",
         }}
       >
-        <div>
+        <div style={{ textAlign: "right" }}>
           <h1
             style={{
               margin: 0,
-              fontSize: hasSidePanel ? 54 : 66,
-              lineHeight: 1.3,
-              fontWeight: 800,
+              fontSize: hasSidePanel ? 52 : 62,
+              lineHeight: 1.32,
+              fontWeight: 900,
               opacity: titleOpacity,
               transform: `translateY(${titleY}px)`,
             }}
@@ -156,12 +233,13 @@ const BeatCard: React.FC<{
           {beat.subtext && (
             <p
               style={{
-                marginTop: 22,
+                marginTop: 20,
                 marginBottom: 0,
-                fontSize: 30,
-                lineHeight: 1.5,
-                color: variant === "dark" ? "#E3D8C8" : primaryDark,
-                opacity: interpolate(frame, [16, 32], [0, 0.92], {
+                fontSize: 29,
+                lineHeight: 1.55,
+                fontWeight: 600,
+                color: isDark ? "#E3D8C8" : primaryDark,
+                opacity: interpolate(frame, [14, 30], [0, 0.94], {
                   extrapolateLeft: "clamp",
                   extrapolateRight: "clamp",
                 }),
@@ -172,16 +250,17 @@ const BeatCard: React.FC<{
           )}
         </div>
 
-        {hasSidePanel && (
+        {hasSidePanel ? (
           <div
             style={{
-              backgroundColor: variant === "dark" ? "#261D17" : "#FFFDF9",
+              backgroundColor: isDark ? "#261D17" : "#FFFDF9",
               border: `2px solid ${accentGold}`,
               borderRadius: 24,
-              padding: 36,
+              padding: 34,
               display: "flex",
               flexDirection: "column",
               gap: 20,
+              textAlign: "right",
             }}
           >
             {beat.statValue && (
@@ -193,7 +272,7 @@ const BeatCard: React.FC<{
               >
                 <div
                   style={{
-                    fontSize: 56,
+                    fontSize: 54,
                     fontWeight: 900,
                     color: accentGold,
                     lineHeight: 1.1,
@@ -204,10 +283,10 @@ const BeatCard: React.FC<{
                 {beat.statLabel && (
                   <div
                     style={{
-                      fontSize: 24,
+                      fontSize: 23,
                       fontWeight: 700,
                       marginTop: 8,
-                      lineHeight: 1.4,
+                      lineHeight: 1.45,
                     }}
                   >
                     {beat.statLabel}
@@ -230,9 +309,10 @@ const BeatCard: React.FC<{
                       key={`${point}-${index}`}
                       style={{
                         display: "flex",
+                        flexDirection: "row",
                         alignItems: "center",
                         gap: 12,
-                        fontSize: 25,
+                        fontSize: 24,
                         fontWeight: 700,
                         opacity: interpolate(itemSpring, [0, 0.3], [0, 1], {
                           extrapolateLeft: "clamp",
@@ -241,11 +321,19 @@ const BeatCard: React.FC<{
                         transform: `translateX(${interpolate(
                           itemSpring,
                           [0, 1],
-                          [35, 0]
+                          [30, 0]
                         )}px)`,
                       }}
                     >
-                      <span style={{ color: accentGold, fontSize: 28 }}>✦</span>
+                      <span
+                        style={{
+                          color: accentGold,
+                          fontSize: 24,
+                          flexShrink: 0,
+                        }}
+                      >
+                        ✦
+                      </span>
                       <span>{point}</span>
                     </div>
                   );
@@ -253,6 +341,12 @@ const BeatCard: React.FC<{
               </div>
             )}
           </div>
+        ) : (
+          <GeometricGraphic
+            accentGold={accentGold}
+            primaryDark={primaryDark}
+            isDark={isDark}
+          />
         )}
       </div>
 
@@ -260,8 +354,9 @@ const BeatCard: React.FC<{
         style={{
           display: "flex",
           justifyContent: "space-between",
-          fontSize: 20,
-          opacity: 0.7,
+          fontSize: 21,
+          fontWeight: 700,
+          opacity: 0.75,
         }}
       >
         <span>{channelName}</span>
@@ -295,6 +390,8 @@ export const HikayaTemplate: React.FC<HikayaProps> = ({
 
   return (
     <AbsoluteFill style={{ backgroundColor: lightBg }}>
+      <ArabicFontLoader />
+
       {beats.map((beat, idx) => (
         <Sequence
           key={beat.id}
@@ -319,7 +416,7 @@ export const HikayaTemplate: React.FC<HikayaProps> = ({
             backgroundColor: lightBg,
             color: primaryDark,
             direction: "rtl",
-            fontFamily: "'Cairo', 'Tajawal', system-ui, sans-serif",
+            fontFamily: "'Cairo', 'Tajawal', sans-serif",
             justifyContent: "center",
             alignItems: "center",
             padding: 64,
@@ -343,7 +440,7 @@ export const HikayaTemplate: React.FC<HikayaProps> = ({
           <div
             style={{
               fontSize: 26,
-              fontWeight: 600,
+              fontWeight: 700,
               color: accentGold,
               marginTop: 8,
             }}
@@ -363,7 +460,14 @@ export const HikayaTemplate: React.FC<HikayaProps> = ({
           >
             {outroCta}
           </div>
-          <div style={{ marginTop: 14, fontSize: 22, opacity: 0.75 }}>
+          <div
+            style={{
+              marginTop: 14,
+              fontSize: 22,
+              fontWeight: 700,
+              opacity: 0.75,
+            }}
+          >
             {handle}
           </div>
         </AbsoluteFill>
