@@ -1,506 +1,265 @@
-import React from "react";
-import {
-  AbsoluteFill,
-  Img,
-  Sequence,
-  interpolate,
-  spring,
-  useCurrentFrame,
-  useVideoConfig,
-} from "remotion";
-import type {
-  HikayaAyyubProps,
-  StorySegment,
-  StoryVisualKind,
-} from "./episodeProps";
+import { staticFile } from "remotion";
 
-const FONT_CSS_MAP: Record<
-  HikayaAyyubProps["fontFamilyName"],
-  { url: string; cssFamily: string }
-> = {
-  Cairo: {
-    url: "https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap",
-    cssFamily: "'Cairo', sans-serif",
-  },
-  Tajawal: {
-    url: "https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800&display=swap",
-    cssFamily: "'Tajawal', sans-serif",
-  },
-  "IBM Plex Sans Arabic": {
-    url: "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@500;700&display=swap",
-    cssFamily: "'IBM Plex Sans Arabic', sans-serif",
-  },
-  Almarai: {
-    url: "https://fonts.googleapis.com/css2?family=Almarai:wght@700;800&display=swap",
-    cssFamily: "'Almarai', sans-serif",
-  },
-};
+export type StoryBgTone = "cream" | "dark" | "orange";
+export type StoryVisualKind =
+  | "none"
+  | "sun"
+  | "rain_cloud"
+  | "hourglass"
+  | "candle"
+  | "verse_frame"
+  | "water_drops"
+  | "strikethrough_loss";
 
-const TopLogoBadge: React.FC<{
-  logoSrc: string;
+export interface StorySegment {
+  id: string;
+  bg: StoryBgTone;
+  visual: StoryVisualKind;
+  lines: {
+    text: string;
+    highlight?: boolean;
+    muted?: boolean;
+    strike?: boolean;
+    size?: "lg" | "md" | "sm";
+    startOffsetFrames: number;
+  }[];
+  durationInFrames: number;
+}
+
+export interface HikayaAyyubProps {
   channelName: string;
   subtitle: string;
-  creamBg: string;
-  accentOrange: string;
-  primaryText: string;
-  fontFamily: string;
-}> = ({
-  logoSrc,
-  channelName,
-  subtitle,
-  creamBg,
-  accentOrange,
-  primaryText,
-  fontFamily,
-}) => {
-  const frame = useCurrentFrame();
-  const microFloat = Math.sin(frame * 0.08) * 3;
+  handle: string;
+  logoSrc: string;
+  /** غيّر اسم الخط هنا لتبديل الخط في كامل الفيديو (مثال: "Cairo" | "Tajawal" | "IBM Plex Sans Arabic" | "Almarai") */
+  fontFamilyName: "Cairo" | "Tajawal" | "IBM Plex Sans Arabic" | "Almarai";
+  palette: {
+    creamBg: string;
+    darkBg: string;
+    orangeBg: string;
+    primaryText: string;
+    lightText: string;
+    accentOrange: string;
+    mutedText: string;
+  };
+  segments: StorySegment[];
+}
 
-  return (
-    <div
-      style={{
-        position: "absolute",
-        top: 90,
-        left: "50%",
-        transform: `translateX(-50%) translateY(${microFloat}px)`,
-        zIndex: 20,
-        width: 196,
-        height: 196,
-        borderRadius: 999,
-        backgroundColor: creamBg,
-        border: `4px solid ${accentOrange}55`,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        boxShadow: "0 12px 28px rgba(0,0,0,0.22)",
-        fontFamily,
-      }}
-    >
-      <Img
-        src={logoSrc}
-        style={{
-          width: 104,
-          height: 104,
-          objectFit: "contain",
-        }}
-      />
-      <div
-        style={{
-          fontSize: 22,
-          fontWeight: 900,
-          color: primaryText,
-          lineHeight: 1.15,
-          marginTop: -4,
-        }}
-      >
-        {channelName}
-      </div>
-      <div
-        style={{
-          fontSize: 15,
-          fontWeight: 700,
-          color: primaryText,
-          opacity: 0.85,
-          lineHeight: 1.2,
-        }}
-      >
-        {subtitle}
-      </div>
-    </div>
-  );
-};
+export const FPS = 30;
+// 52.6 ثانية × 30 فريم = 1578 فريم
+export const TOTAL_FRAMES = 1578;
 
-const SegmentVisual: React.FC<{
-  kind: StoryVisualKind;
-  isDark: boolean;
-  isOrange: boolean;
-  accentOrange: string;
-  lightText: string;
-  primaryText: string;
-}> = ({ kind, isOrange, accentOrange, lightText, primaryText }) => {
-  const frame = useCurrentFrame();
-  const pulse = 1 + Math.sin(frame * 0.12) * 0.05;
-  const sway = Math.sin(frame * 0.09) * 8;
-
-  if (kind === "none") return null;
-
-  if (kind === "sun") {
-    return (
-      <div
-        style={{
-          marginTop: 48,
-          transform: `scale(${pulse}) rotate(${frame * 0.6}deg)`,
-          display: "flex",
-          justifyContent: "center",
-        }}
-      >
-        <svg width="170" height="170" viewBox="0 0 160 160" fill="none">
-          <circle cx="80" cy="80" r="34" fill={accentOrange} />
-          {Array.from({ length: 12 }).map((_, i) => {
-            const angle = (i * 30 * Math.PI) / 180;
-            const x1 = 80 + Math.cos(angle) * 46;
-            const y1 = 80 + Math.sin(angle) * 46;
-            const x2 = 80 + Math.cos(angle) * 64;
-            const y2 = 80 + Math.sin(angle) * 64;
-            return (
-              <line
-                key={i}
-                x1={x1}
-                y1={y1}
-                x2={x2}
-                y2={y2}
-                stroke={accentOrange}
-                strokeWidth="7"
-                strokeLinecap="round"
-              />
-            );
-          })}
-        </svg>
-      </div>
-    );
-  }
-
-  if (kind === "rain_cloud") {
-    return (
-      <div
-        style={{
-          marginTop: 42,
-          transform: `translateX(${sway}px)`,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-        }}
-      >
-        <svg width="260" height="220" viewBox="0 0 260 220" fill="none">
-          <path
-            d="M68 128 H196 C216 128 230 113 230 95 C230 78 217 65 200 63 C194 38 171 20 144 20 C118 20 96 36 89 60 C84 58 78 57 72 57 C48 57 30 75 30 96 C30 114 46 128 68 128 Z"
-            fill="#141414"
-          />
-          {[68, 108, 148, 188].map((x, idx) => {
-            const dropOffset = (frame * 5 + idx * 14) % 44;
-            return (
-              <line
-                key={x}
-                x1={x}
-                y1={145 + dropOffset}
-                x2={x - 4}
-                y2={161 + dropOffset}
-                stroke={isOrange ? "#FFD9C8" : accentOrange}
-                strokeWidth="5"
-                strokeLinecap="round"
-                opacity={1 - dropOffset / 50}
-              />
-            );
-          })}
-        </svg>
-      </div>
-    );
-  }
-
-  if (kind === "hourglass") {
-    const sandProgress = interpolate((frame % 120) / 120, [0, 1], [0, 1]);
-    return (
-      <div
-        style={{
-          marginTop: 42,
-          transform: `scale(${1 + Math.sin(frame * 0.1) * 0.02})`,
-          display: "flex",
-          justifyContent: "center",
-        }}
-      >
-        <svg width="160" height="210" viewBox="0 0 160 210" fill="none">
-          <line x1="30" y1="24" x2="130" y2="24" stroke={primaryText} strokeWidth="7" strokeLinecap="round" />
-          <line x1="30" y1="186" x2="130" y2="186" stroke={primaryText} strokeWidth="7" strokeLinecap="round" />
-          <path
-            d="M42 24 L118 24 L84 105 L118 186 L42 186 L76 105 Z"
-            stroke={primaryText}
-            strokeWidth="6"
-            strokeLinejoin="round"
-          />
-          <polygon
-            points={`80,115 ${50 + sandProgress * 22},180 ${110 - sandProgress * 22},180`}
-            fill="#F4C98C"
-          />
-          <line x1="80" y1="105" x2="80" y2="180" stroke={accentOrange} strokeWidth="4" />
-        </svg>
-      </div>
-    );
-  }
-
-  if (kind === "candle") {
-    const glowScale = 1 + Math.sin(frame * 0.22) * 0.08;
-    return (
-      <div
-        style={{
-          marginTop: 48,
-          display: "flex",
-          justifyContent: "center",
-          position: "relative",
-        }}
-      >
-        <div
-          style={{
-            position: "absolute",
-            width: 340,
-            height: 340,
-            borderRadius: 999,
-            background:
-              "radial-gradient(circle, rgba(240,78,24,0.22) 0%, rgba(240,78,24,0) 70%)",
-            transform: `scale(${glowScale})`,
-            top: -50,
-          }}
-        />
-        <svg width="140" height="240" viewBox="0 0 140 240" fill="none">
-          <path
-            d="M70 24 C84 44 86 64 70 76 C54 64 56 44 70 24 Z"
-            fill={accentOrange}
-            transform={`translate(70 50) scale(${glowScale}) translate(-70 -50)`}
-          />
-          <rect x="46" y="84" width="48" height="132" rx="8" fill={lightText} />
-        </svg>
-      </div>
-    );
-  }
-
-  if (kind === "water_drops") {
-    return (
-      <div
-        style={{
-          marginTop: 44,
-          display: "flex",
-          justifyContent: "center",
-        }}
-      >
-        <svg width="260" height="190" viewBox="0 0 260 190" fill="none">
-          {[
-            { cx: 120, cy: 36, color: accentOrange },
-            { cx: 185, cy: 96, color: accentOrange },
-            { cx: 145, cy: 118, color: lightText },
-            { cx: 82, cy: 150, color: lightText },
-          ].map((d, i) => {
-            const dy = Math.sin(frame * 0.12 + i) * 5;
-            return (
-              <path
-                key={i}
-                d={`M${d.cx} ${d.cy + dy} C${d.cx} ${d.cy + dy} ${d.cx - 14} ${d.cy + 20 + dy} ${d.cx - 14} ${d.cy + 29 + dy} C${d.cx - 14} ${d.cy + 37 + dy} ${d.cx - 8} ${d.cy + 43 + dy} ${d.cx} ${d.cy + 43 + dy} C${d.cx + 8} ${d.cy + 43 + dy} ${d.cx + 14} ${d.cy + 37 + dy} ${d.cx + 14} ${d.cy + 29 + dy} C${d.cx + 14} ${d.cy + 20 + dy} ${d.cx} ${d.cy + dy} ${d.cx} ${d.cy + dy} Z`}
-                fill={d.color}
-              />
-            );
-          })}
-        </svg>
-      </div>
-    );
-  }
-
-  return null;
-};
-
-const StorySegmentView: React.FC<{
-  segment: StorySegment;
-  props: HikayaAyyubProps;
-  fontFamily: string;
-}> = ({ segment, props, fontFamily }) => {
-  const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
-
-  const isDark = segment.bg === "dark";
-  const isOrange = segment.bg === "orange";
-
-  const bgColor = isDark
-    ? props.palette.darkBg
-    : isOrange
-      ? props.palette.orangeBg
-      : props.palette.creamBg;
-
-  const baseTextColor =
-    isDark || isOrange ? props.palette.lightText : props.palette.primaryText;
-
-  const cameraScale = 1 + Math.sin(frame * 0.035) * 0.014;
-  const cameraY = Math.cos(frame * 0.03) * 8;
-
-  const fadeOut = interpolate(
-    frame,
-    [durationInFrames - 8, durationInFrames],
-    [1, 0],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-  );
-
-  const showVerseCard = segment.visual === "verse_frame";
-
-  return (
-    <AbsoluteFill
-      style={{
-        backgroundColor: bgColor,
-        direction: "rtl",
-        fontFamily,
-        opacity: fadeOut,
-        overflow: "hidden",
-      }}
-    >
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "290px 52px 110px",
-          transform: `scale(${cameraScale}) translateY(${cameraY}px)`,
-        }}
-      >
-        {showVerseCard && (
-          <div style={{ marginBottom: 14 }}>
-            <svg width="110" height="44" viewBox="0 0 110 44" fill="none">
-              <path
-                d="M42 8 C26 8 16 18 16 30 C16 37 22 41 30 41 C23 38 20 33 20 27 C20 18 28 11 42 8 Z"
-                fill={props.palette.accentOrange}
-              />
-              <polygon
-                points="76,12 79,19 87,19 81,24 83,32 76,27 69,32 71,24 65,19 73,19"
-                fill={props.palette.accentOrange}
-              />
-            </svg>
-          </div>
-        )}
-
-        <div
-          style={{
-            width: "100%",
-            minHeight: showVerseCard ? 660 : undefined,
-            backgroundColor: showVerseCard
-              ? isDark
-                ? props.palette.creamBg
-                : "transparent"
-              : "transparent",
-            border: showVerseCard
-              ? `4px solid ${props.palette.accentOrange}`
-              : "none",
-            borderRadius: showVerseCard ? 36 : 0,
-            padding: showVerseCard ? "44px 32px" : "12px 8px",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: showVerseCard ? "flex-start" : "center",
-            gap: 18,
-          }}
-        >
-          {segment.lines.map((line, index) => {
-            const visible = frame >= line.startOffsetFrames;
-            const pop = spring({
-              frame: Math.max(0, frame - line.startOffsetFrames),
-              fps,
-              config: { damping: 14, stiffness: 180 },
-            });
-
-            const fontSize =
-              line.size === "lg" ? 92 : line.size === "sm" ? 48 : 60;
-
-            const color =
-              showVerseCard && isDark
-                ? line.highlight
-                  ? props.palette.accentOrange
-                  : line.muted
-                    ? props.palette.mutedText
-                    : props.palette.primaryText
-                : line.highlight
-                  ? isOrange
-                    ? props.palette.lightText
-                    : props.palette.accentOrange
-                  : line.muted
-                    ? props.palette.mutedText
-                    : baseTextColor;
-
-            return (
-              <div
-                key={`${line.text}-${index}`}
-                style={{
-                  position: "relative",
-                  display: "inline-block",
-                  opacity: visible ? 1 : 0,
-                  fontSize,
-                  fontWeight: line.size === "lg" ? 900 : 800,
-                  lineHeight: 1.32,
-                  color,
-                  textAlign: "center",
-                  transform: `translateY(${visible ? interpolate(pop, [0, 1], [18, 0]) : 18}px) scale(${visible ? interpolate(pop, [0, 1], [0.92, 1]) : 0.92})`,
-                }}
-              >
-                <span>{line.text}</span>
-                {line.strike && visible && (
-                  <div
-                    style={{
-                      position: "absolute",
-                      left: "-4%",
-                      right: "-4%",
-                      top: "54%",
-                      height: 6,
-                      backgroundColor: props.palette.accentOrange,
-                      borderRadius: 4,
-                      transform: `scaleX(${interpolate(pop, [0, 1], [0, 1])})`,
-                      transformOrigin: "right center",
-                    }}
-                  />
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        <SegmentVisual
-          kind={segment.visual}
-          isDark={isDark}
-          isOrange={isOrange}
-          accentOrange={props.palette.accentOrange}
-          lightText={props.palette.lightText}
-          primaryText={props.palette.primaryText}
-        />
-      </div>
-    </AbsoluteFill>
-  );
-};
-
-export const HikayaTemplate: React.FC<HikayaAyyubProps> = (props) => {
-  const fontConfig = FONT_CSS_MAP[props.fontFamilyName] ?? FONT_CSS_MAP.Cairo;
-  let cursorFrame = 0;
-
-  return (
-    <AbsoluteFill
-      style={{
-        backgroundColor: props.palette.creamBg,
-        fontFamily: fontConfig.cssFamily,
-      }}
-    >
-      <style>{`@import url('${fontConfig.url}');`}</style>
-
-      <TopLogoBadge
-        logoSrc={props.logoSrc}
-        channelName={props.channelName}
-        subtitle={props.subtitle}
-        creamBg={props.palette.creamBg}
-        accentOrange={props.palette.accentOrange}
-        primaryText={props.palette.primaryText}
-        fontFamily={fontConfig.cssFamily}
-      />
-
-      {props.segments.map((segment) => {
-        const from = cursorFrame;
-        cursorFrame += segment.durationInFrames;
-
-        return (
-          <Sequence
-            key={segment.id}
-            from={from}
-            durationInFrames={segment.durationInFrames}
-          >
-            <StorySegmentView
-              segment={segment}
-              props={props}
-              fontFamily={fontConfig.cssFamily}
-            />
-          </Sequence>
-        );
-      })}
-    </AbsoluteFill>
-  );
+export const episodeProps: HikayaAyyubProps = {
+  channelName: "حكايا الإيمان",
+  subtitle: "قصص إسلامية",
+  handle: "@Hikaya-aliman",
+  logoSrc: staticFile("logo.png"),
+  fontFamilyName: "Cairo",
+  palette: {
+    creamBg: "#F4EFE2",
+    darkBg: "#141414",
+    orangeBg: "#F04E18",
+    primaryText: "#1A1614",
+    lightText: "#FAF6EE",
+    accentOrange: "#F04E18",
+    mutedText: "#7C746B",
+  },
+  segments: [
+    {
+      id: "intro_ayyub",
+      bg: "cream",
+      visual: "none",
+      durationInFrames: 125, // ~4.2s
+      lines: [
+        { text: "أيّوبُ", highlight: true, size: "lg", startOffsetFrames: 4 },
+        { text: "عليه السلام.", size: "md", startOffsetFrames: 38 },
+      ],
+    },
+    {
+      id: "blessing",
+      bg: "dark",
+      visual: "sun",
+      durationInFrames: 120, // 4.0s
+      lines: [
+        { text: "كان عبداً صالحاً،", size: "md", startOffsetFrames: 6 },
+        {
+          text: "في نعمةٍ وعافية.",
+          highlight: true,
+          size: "md",
+          startOffsetFrames: 45,
+        },
+      ],
+    },
+    {
+      id: "trial_begins",
+      bg: "orange",
+      visual: "rain_cloud",
+      durationInFrames: 245, // ~8.2s
+      lines: [
+        { text: "ثمّ جاء الابتلاء:", size: "md", startOffsetFrames: 6 },
+        { text: "ذهب المال،", size: "md", startOffsetFrames: 55 },
+        { text: "وغاب الأهل،", size: "md", startOffsetFrames: 105 },
+        { text: "واشتدّ عليه المرض،", size: "md", startOffsetFrames: 155 },
+        { text: "وطال الأمد...", size: "md", startOffsetFrames: 200 },
+      ],
+    },
+    {
+      id: "patience_hope",
+      bg: "cream",
+      visual: "hourglass",
+      durationInFrames: 145, // ~4.8s
+      lines: [
+        {
+          text: "لكنّه صبر.",
+          highlight: true,
+          size: "lg",
+          startOffsetFrames: 6,
+        },
+        {
+          text: "ضاق الحال،",
+          muted: true,
+          size: "md",
+          startOffsetFrames: 50,
+        },
+        { text: "وطال الليل،", size: "md", startOffsetFrames: 95 },
+      ],
+    },
+    {
+      id: "steadfast_candle",
+      bg: "dark",
+      visual: "candle",
+      durationInFrames: 185, // ~6.2s
+      lines: [
+        {
+          text: "وبقي الرجاء.",
+          highlight: true,
+          size: "md",
+          startOffsetFrames: 6,
+        },
+        { text: "لم يشكُ إلى أحد،", size: "md", startOffsetFrames: 55 },
+        { text: "ولم يسخط،", size: "md", startOffsetFrames: 105 },
+        {
+          text: "فقط تمسّك.",
+          highlight: true,
+          size: "md",
+          startOffsetFrames: 145,
+        },
+      ],
+    },
+    {
+      id: "dua_verse",
+      bg: "cream",
+      visual: "verse_frame",
+      durationInFrames: 245, // ~8.2s
+      lines: [
+        {
+          text: "«وأيّوب إذ نادى ربّه",
+          size: "md",
+          startOffsetFrames: 6,
+        },
+        {
+          text: "أنّي مسّني الضّرّ",
+          muted: true,
+          size: "md",
+          startOffsetFrames: 55,
+        },
+        {
+          text: "وأنت أرحم الرّاحمين،",
+          size: "md",
+          startOffsetFrames: 105,
+        },
+        {
+          text: "فاستجبنا له فكشفنا",
+          highlight: true,
+          size: "sm",
+          startOffsetFrames: 155,
+        },
+        {
+          text: "ما به من ضرّ.»",
+          highlight: true,
+          size: "sm",
+          startOffsetFrames: 195,
+        },
+      ],
+    },
+    {
+      id: "relief_water",
+      bg: "dark",
+      visual: "water_drops",
+      durationInFrames: 120, // 4.0s
+      lines: [
+        {
+          text: "«اركُض برجلك،",
+          size: "md",
+          startOffsetFrames: 8,
+        },
+        {
+          text: "هذا مُغتسل»",
+          size: "md",
+          startOffsetFrames: 50,
+        },
+      ],
+    },
+    {
+      id: "loss_kept_patience",
+      bg: "cream",
+      visual: "strikethrough_loss",
+      durationInFrames: 145, // ~4.8s
+      lines: [
+        {
+          text: "فَقَدَ المال،",
+          strike: true,
+          size: "md",
+          startOffsetFrames: 6,
+        },
+        {
+          text: "والأهل،",
+          strike: true,
+          size: "md",
+          startOffsetFrames: 35,
+        },
+        {
+          text: "والعافية...",
+          strike: true,
+          size: "md",
+          startOffsetFrames: 65,
+        },
+        {
+          text: "وبقي الصبر",
+          size: "lg",
+          startOffsetFrames: 100,
+        },
+      ],
+    },
+    {
+      id: "awwab_verse_and_outro",
+      bg: "dark",
+      visual: "verse_frame",
+      durationInFrames: 244, // ~8.1s (يصل المجموع إلى 1578 فريم)
+      lines: [
+        {
+          text: "«إنّا وجدناه صابراً،",
+          size: "md",
+          startOffsetFrames: 8,
+        },
+        {
+          text: "نِعمَ العبدُ،",
+          size: "md",
+          startOffsetFrames: 60,
+        },
+        {
+          text: "إنّه أوّاب.»",
+          highlight: true,
+          size: "md",
+          startOffsetFrames: 110,
+        },
+        {
+          text: "صبرٌ جميل",
+          highlight: true,
+          size: "lg",
+          startOffsetFrames: 165,
+        },
+      ],
+    },
+  ],
 };
