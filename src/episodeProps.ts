@@ -1,73 +1,123 @@
 import { staticFile } from "remotion";
-import type { HikayaProps } from "./HikayaTemplate";
 
-/**
- * حلقة: «الصبر الذي يثمر طمأنينة»
- * المدة الكلية = 630 فريم عند 30fps = 21 ثانية
- *   المشاهد: 90 + 105 + 95 + 140 + 95 = 525 فريم
- *   الخاتمة الثابتة في القالب (Outro): 105 فريم
- *   المجموع: 525 + 105 = 630 فريم
- */
+export type VisualIconKey =
+  | "mountain"
+  | "sun"
+  | "key"
+  | "heart"
+  | "compass"
+  | "none";
+
+export interface HikayaBeat {
+  id: string;
+  tag: string;
+  title: string;
+  subtitle?: string;
+  bullets?: string[];
+  /** كلمة مفتاحية تُرسم لها أيقونة بسيطة متزامنة */
+  keyword?: string;
+  visualIcon: VisualIconKey;
+  /** مدة المشهد بالفريمات (30 إطار/ثانية) */
+  durationInFrames: number;
+  /** تلوين المشهد */
+  theme?: "light" | "dark";
+}
+
+export interface HikayaProps {
+  channelName: string;
+  subtitle: string;
+  handle: string;
+  outroCta: string;
+  logoSrc: string;
+  /** مسار ملف الصوت في مجلد public (مثلاً public/voiceover.mp3) */
+  audioSrc?: string;
+  /** صوت انتقال خفيف اختياري في public/whoosh.mp3 */
+  transitionSoundSrc?: string;
+  palette: {
+    creamBg: string;
+    darkBg: string;
+    primaryText: string;
+    lightText: string;
+    accentGold: string;
+    mutedText: string;
+  };
+  beats: HikayaBeat[];
+  outroDurationInFrames: number;
+}
+
+export const FPS = 30;
+export const OUTRO_FRAMES = 90; // 3 ثوانٍ للخاتمة السريعة
+
 export const episodeProps: HikayaProps = {
   channelName: "حكايا الإيمان",
   subtitle: "قصص إسلامية ومعلومات ملهمة",
-  // عزل المعرّف باتجاه LTR: \u2066 = LRI (بداية العزل)، \u2069 = PDI (نهاية العزل)
-  handle: "\u2066@hikaya-aliman\u2069",
+  handle: "@Hikaya-aliman",
   outroCta: "اشترك في القناة وفعّل التنبيهات لتصلك القصة القادمة",
   logoSrc: staticFile("logo.png"),
-  primaryDark: "#4A2E1B",
-  accentGold: "#B87333",
-  lightBg: "#F6EFE4",
-  darkBg: "#1C1510",
+  // ضع ملف الصوت داخل مجلد public باسم voiceover.mp3 ليعمل تلقائياً
+  audioSrc: staticFile("voiceover.mp3"),
+  // اختياري: ضع whoosh.mp3 داخل public إن أردت صوت انتقال
+  transitionSoundSrc: undefined,
+  palette: {
+    creamBg: "#F3E5D0",
+    darkBg: "#1A120B",
+    primaryText: "#2A1D13",
+    lightText: "#FDF8F0",
+    accentGold: "#B07D4F",
+    mutedText: "#6E5A49",
+  },
+  outroDurationInFrames: OUTRO_FRAMES,
   beats: [
     {
       id: "hook",
-      headline: "لماذا يشتدّ الألم أحياناً ثم يعقبه سلام عجيب؟",
-      subtext: "قصة صبرٍ انتهت بطمأنينة لم يتوقعها صاحبها.",
-      badgeText: "قصة وعبرة",
-      variant: "light",
-      durationInFrames: 90,
+      tag: "قصة وعبرة",
+      title: "كالجبل يشتد البلاء ثم يأتي فرج الله",
+      subtitle: "لماذا يثبت المؤمن حين تضيق السبل؟",
+      keyword: "جبل",
+      visualIcon: "mountain",
+      durationInFrames: 135, // 4.5 ثانية
+      theme: "light",
     },
     {
-      id: "story-yaqub",
-      headline: "يعقوب عليه السلام وصبرٌ بلا شكوى",
-      subtext:
-        "فُقد ابنه يوسف ثم أخوه، ومع ذلك قال: ﴿فَصَبْرٌ جَمِيلٌ﴾ وبقي قلبه معلّقاً بالله.",
-      badgeText: "قصة نبوية",
-      variant: "warm",
-      durationInFrames: 105,
+      id: "yaqub",
+      tag: "قصة نبوية",
+      title: "صبر يعقوب عليه السلام بلا شكوى",
+      subtitle: "فقد ابنه ثم أوذي وبقي قلبه معلقاً بالله",
+      keyword: "قلبه",
+      visualIcon: "heart",
+      durationInFrames: 140, // ~4.67 ثانية
+      theme: "light",
     },
     {
-      id: "story-complaint",
-      headline: "الصبر الجميل ليس صمتاً بل ثقة",
-      subtext: "﴿إِنَّمَا أَشْكُو بَثِّي وَحُزْنِي إِلَى اللَّهِ﴾ بوحٌ صادق دون اعتراض.",
-      badgeText: "آية وتأمل",
-      variant: "light",
-      durationInFrames: 95,
-    },
-    {
-      id: "insight",
-      headline: "ثلاثة مفاتيح تحوّل الصبر إلى طمأنينة",
-      badgeText: "فائدة",
-      statValue: "٣",
-      statLabel: "مفاتيح تفتح باب السكينة",
-      points: [
+      id: "keys",
+      tag: "فائدة",
+      title: "ثلاثة مفاتيح تحول الصبر إلى طمأنينة",
+      bullets: [
         "ذكر الله يطمئن القلب",
         "حسن الظن بحكمته ولطفه",
         "انتظار الفرج بلا استعجال",
       ],
-      variant: "dark",
-      durationInFrames: 140,
+      keyword: "مفاتيح",
+      visualIcon: "key",
+      durationInFrames: 150, // 5 ثوانٍ
+      theme: "dark",
     },
     {
-      id: "takeaway",
-      headline: "الصبر يثمر سكينةً لا تُشترى",
-      subtext: "﴿إِنَّمَا يُوَفَّى الصَّابِرُونَ أَجْرَهُمْ بِغَيْرِ حِسَابٍ﴾",
-      badgeText: "خلاصة",
-      variant: "warm",
-      durationInFrames: 95,
+      id: "conclusion",
+      tag: "خلاصة",
+      title: "بعد العتمة يشرق نور السكينة",
+      subtitle: "إنما يوفى الصابرون أجرهم بغير حساب",
+      keyword: "نور",
+      visualIcon: "sun",
+      durationInFrames: 115, // ~3.83 ثانية
+      theme: "light",
     },
   ],
 };
 
-export default episodeProps;
+export const BEATS_TOTAL_FRAMES = episodeProps.beats.reduce(
+  (sum, beat) => sum + beat.durationInFrames,
+  0
+);
+
+export const TOTAL_FRAMES = BEATS_TOTAL_FRAMES + episodeProps.outroDurationInFrames;
