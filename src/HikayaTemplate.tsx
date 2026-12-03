@@ -11,7 +11,6 @@ import {
 } from "remotion";
 import type { HikayaBeat, HikayaProps, VisualIconKey } from "./episodeProps";
 
-/** رسم متجهي بسيط يتكون تدريجياً للكلمات المفتاحية */
 const KeywordIllustration: React.FC<{
   icon: VisualIconKey;
   accentColor: string;
@@ -31,28 +30,28 @@ const KeywordIllustration: React.FC<{
     config: { damping: 12, stiffness: 170 },
   });
 
-  const floatY = Math.sin(frame * 0.08) * 6;
-  const dashArray = 420;
+  const floatY = Math.sin(frame * 0.09) * 7;
+  const dashArray = 440;
 
   if (icon === "none") return null;
 
   return (
     <div
       style={{
-        transform: `translateY(${floatY}px) scale(${interpolate(popScale, [0, 1], [0.82, 1])})`,
+        transform: `translateY(${floatY}px) scale(${interpolate(popScale, [0, 1], [0.8, 1])})`,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        width: 250,
-        height: 250,
-        borderRadius: 36,
-        backgroundColor: "rgba(176, 125, 79, 0.10)",
-        border: `2px solid ${accentColor}40`,
+        width: 260,
+        height: 260,
+        borderRadius: 40,
+        backgroundColor: "rgba(176, 125, 79, 0.12)",
+        border: `2px solid ${accentColor}45`,
       }}
     >
       <svg
-        width="180"
-        height="180"
+        width="184"
+        height="184"
         viewBox="0 0 180 180"
         fill="none"
         strokeDasharray={dashArray}
@@ -151,7 +150,6 @@ const KeywordIllustration: React.FC<{
   );
 };
 
-/** عرض النص كلمة بكلمة مع حركة كاميرا تتابع الكلمة النشطة */
 const WordByWordCameraText: React.FC<{
   text: string;
   startFrame: number;
@@ -164,7 +162,7 @@ const WordByWordCameraText: React.FC<{
 }> = ({
   text,
   startFrame,
-  framesPerWord = 6,
+  framesPerWord = 5,
   fontSize,
   fontWeight = 800,
   color,
@@ -175,23 +173,25 @@ const WordByWordCameraText: React.FC<{
   const { fps } = useVideoConfig();
   const words = text.trim().split(/\s+/).filter(Boolean);
 
-  // حساب مؤشر الكلمة الحالية لتتبع الكاميرا بسلاسة
   const rawActiveIndex = Math.max(
     0,
-    Math.min(words.length - 1, Math.floor((frame - startFrame) / framesPerWord))
+    Math.min(
+      words.length - 1,
+      Math.floor((frame - startFrame) / Math.max(1, framesPerWord))
+    )
   );
 
   const cameraProgress = spring({
     frame: Math.max(0, frame - startFrame),
     fps,
-    config: { damping: 18, stiffness: 140 },
+    config: { damping: 18, stiffness: 150 },
   });
 
-  // إزاحة كاميرا لطيفة تتحرك مع تقدّم الكلمات دون إخراج النص عن الإطار
-  const normalizedProgress = words.length > 1 ? rawActiveIndex / (words.length - 1) : 0.5;
-  const cameraPanX = interpolate(normalizedProgress, [0, 1], [18, -18]) * cameraProgress;
-  const cameraZoom =
-    1.02 + Math.sin((frame - startFrame) * 0.06) * 0.015;
+  const normalizedProgress =
+    words.length > 1 ? rawActiveIndex / (words.length - 1) : 0.5;
+  const cameraPanX =
+    interpolate(normalizedProgress, [0, 1], [16, -16]) * cameraProgress;
+  const cameraZoom = 1.02 + Math.sin((frame - startFrame) * 0.07) * 0.015;
 
   return (
     <div
@@ -214,9 +214,12 @@ const WordByWordCameraText: React.FC<{
         {words.map((word, index) => {
           const wordAppearFrame = startFrame + index * framesPerWord;
           const isVisible = frame >= wordAppearFrame;
-          const isCurrent = frame >= wordAppearFrame && frame < wordAppearFrame + framesPerWord * 1.6;
+          const isCurrent =
+            frame >= wordAppearFrame &&
+            frame < wordAppearFrame + framesPerWord * 1.6;
           const isKeyword =
-            keyword && word.replace(/[^\u0600-\u06FF]/g, "").includes(keyword);
+            Boolean(keyword) &&
+            word.replace(/[^\u0600-\u06FF]/g, "").includes(keyword!);
 
           const pop = spring({
             frame: Math.max(0, frame - wordAppearFrame),
@@ -273,24 +276,22 @@ const BeatScene: React.FC<{
   const textColor = isDark ? palette.lightText : palette.primaryText;
   const subColor = isDark ? "rgba(253, 248, 240, 0.78)" : palette.mutedText;
 
-  // دخول سريع وخروج سريع سلس
   const enterSpring = spring({
     frame,
     fps,
-    config: { damping: 15, stiffness: 190 },
+    config: { damping: 15, stiffness: 195 },
   });
 
   const exitOpacity = interpolate(
     frame,
-    [durationInFrames - 8, durationInFrames],
+    [durationInFrames - 7, durationInFrames],
     [1, 0],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
 
-  // حركة مستمرة للخلفية والزخرفة حتى لا يبدو أي فريم ساكناً
-  const bgDriftX = Math.sin(frame * 0.045) * 28;
-  const bgDriftY = Math.cos(frame * 0.035) * 22;
-  const ringRotate = frame * 1.4;
+  const bgDriftX = Math.sin(frame * 0.05) * 30;
+  const bgDriftY = Math.cos(frame * 0.04) * 24;
+  const ringRotate = frame * 1.6;
 
   const titleWordsCount = beat.title.trim().split(/\s+/).length;
   const subtitleStartFrame = Math.min(
@@ -307,19 +308,17 @@ const BeatScene: React.FC<{
         overflow: "hidden",
       }}
     >
-      {/* طبقة حركة خلفية مستمرة */}
       <div
         style={{
           position: "absolute",
           inset: -80,
           transform: `translate(${bgDriftX}px, ${bgDriftY}px)`,
           background: isDark
-            ? "radial-gradient(circle at 75% 25%, rgba(176,125,79,0.22), transparent 55%), radial-gradient(circle at 20% 80%, rgba(176,125,79,0.12), transparent 50%)"
-            : "radial-gradient(circle at 80% 20%, rgba(176,125,79,0.20), transparent 55%), radial-gradient(circle at 15% 85%, rgba(42,29,19,0.08), transparent 50%)",
+            ? "radial-gradient(circle at 75% 25%, rgba(176,125,79,0.24), transparent 55%), radial-gradient(circle at 20% 80%, rgba(176,125,79,0.14), transparent 50%)"
+            : "radial-gradient(circle at 80% 20%, rgba(176,125,79,0.22), transparent 55%), radial-gradient(circle at 15% 85%, rgba(42,29,19,0.09), transparent 50%)",
         }}
       />
 
-      {/* حلقة زخرفية متحركة باستمرار */}
       <div
         style={{
           position: "absolute",
@@ -333,7 +332,6 @@ const BeatScene: React.FC<{
         }}
       />
 
-      {/* المحتوى الرئيسي الرأسي لـ Shorts */}
       <div
         style={{
           position: "relative",
@@ -347,7 +345,6 @@ const BeatScene: React.FC<{
           transform: `translateY(${interpolate(enterSpring, [0, 1], [36, 0])}px)`,
         }}
       >
-        {/* شارة القسم العلوية */}
         <div
           style={{
             backgroundColor: palette.accentGold,
@@ -362,7 +359,6 @@ const BeatScene: React.FC<{
           {beat.tag}
         </div>
 
-        {/* منطقة الرسم التوضيحي للكلمة المفتاحية */}
         <div
           style={{
             display: "flex",
@@ -382,7 +378,6 @@ const BeatScene: React.FC<{
                 fontSize: 28,
                 fontWeight: 700,
                 color: palette.accentGold,
-                letterSpacing: 0.5,
               }}
             >
               ✦ {beat.keyword}
@@ -390,7 +385,6 @@ const BeatScene: React.FC<{
           )}
         </div>
 
-        {/* منطقة النص كلمة بكلمة + كاميرا التتبع */}
         <div
           style={{
             width: "100%",
@@ -402,7 +396,7 @@ const BeatScene: React.FC<{
         >
           <WordByWordCameraText
             text={beat.title}
-            startFrame={6}
+            startFrame={5}
             framesPerWord={5}
             fontSize={64}
             fontWeight={800}
@@ -547,7 +541,6 @@ const OutroScene: React.FC<{
         {props.outroCta}
       </div>
 
-      {/* عزل اسم القناة باتجاه LTR */}
       <div
         dir="ltr"
         style={{
@@ -568,7 +561,6 @@ export const HikayaTemplate: React.FC<HikayaProps> = (props) => {
 
   return (
     <AbsoluteFill style={{ backgroundColor: props.palette.creamBg }}>
-      {/* تشغيل المسار الصوتي الرئيسي طوال الفيديو */}
       {props.audioSrc && <Audio src={props.audioSrc} volume={1} />}
 
       {props.beats.map((beat) => {
@@ -576,16 +568,13 @@ export const HikayaTemplate: React.FC<HikayaProps> = (props) => {
         cursorFrame += beat.durationInFrames;
 
         return (
-          <React.Fragment key={beat.id}>
-            {props.transitionSoundSrc && from > 0 && (
-              <Sequence from={Math.max(0, from - 3)} durationInFrames={20}>
-                <Audio src={props.transitionSoundSrc} volume={0.35} />
-              </Sequence>
-            )}
-            <Sequence from={from} durationInFrames={beat.durationInFrames}>
-              <BeatScene beat={beat} palette={props.palette} />
-            </Sequence>
-          </React.Fragment>
+          <Sequence
+            key={beat.id}
+            from={from}
+            durationInFrames={beat.durationInFrames}
+          >
+            <BeatScene beat={beat} palette={props.palette} />
+          </Sequence>
         );
       })}
 
