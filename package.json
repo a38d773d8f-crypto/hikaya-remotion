@@ -1,0 +1,21 @@
+{
+  "name": "hikaya-aliman-remotion",
+  "version": "1.0.0",
+  "description": "Remotion video template for Hikaya Al-Iman YouTube channel",
+  "private": true,
+  "scripts": {
+    "dev": "remotion studio",
+    "build": "remotion bundle",
+    "render": "remotion render HikayaAlImanStory out/hikaya-video.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.242",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.242"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "typescript": "^5.6.3"
+  }
+}
