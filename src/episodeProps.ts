@@ -31,7 +31,7 @@ export interface HikayaAyyubProps {
   subtitle: string;
   handle: string;
   logoSrc: string;
-  fontFamilyName: "Cairo",
+  /** غيّر اسم الخط هنا لتبديل الخط في كامل الفيديو (مثال: "Cairo" | "Tajawal" | "IBM Plex Sans Arabic" | "Almarai") */
   fontFamilyName: "Cairo" | "Tajawal" | "IBM Plex Sans Arabic" | "Almarai";
   palette: {
     creamBg: string;
