@@ -1,40 +1,39 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import {
   AbsoluteFill,
   Img,
   Sequence,
-  continueRender,
-  delayRender,
   interpolate,
   spring,
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { loadFont as loadCairo } from "@remotion/google-fonts/Cairo";
-import { loadFont as loadTajawal } from "@remotion/google-fonts/Tajawal";
-import { loadFont as loadIbmPlex } from "@remotion/google-fonts/IBMPlexSansArabic";
-import { loadFont as loadAlmarai } from "@remotion/google-fonts/Almarai";
 import type {
   HikayaAyyubProps,
   StorySegment,
   StoryVisualKind,
 } from "./episodeProps";
 
-const resolveFontFamily = (
-  name: HikayaAyyubProps["fontFamilyName"]
-): string => {
-  switch (name) {
-    case "Tajawal":
-      return loadTajawal("normal", { weights: ["500", "700", "800"] }).fontFamily;
-    case "IBM Plex Sans Arabic":
-      return loadIbmPlex("normal", { weights: ["500", "700"] }).fontFamily;
-    case "Almarai":
-      return loadAlmarai("normal", { weights: ["700", "800"] }).fontFamily;
-    case "Cairo":
-    default:
-      return loadCairo("normal", { weights: ["600", "700", "800", "900"] })
-        .fontFamily;
-  }
+const FONT_CSS_MAP: Record<
+  HikayaAyyubProps["fontFamilyName"],
+  { url: string; cssFamily: string }
+> = {
+  Cairo: {
+    url: "https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap",
+    cssFamily: "'Cairo', sans-serif",
+  },
+  Tajawal: {
+    url: "https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800&display=swap",
+    cssFamily: "'Tajawal', sans-serif",
+  },
+  "IBM Plex Sans Arabic": {
+    url: "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@500;700&display=swap",
+    cssFamily: "'IBM Plex Sans Arabic', sans-serif",
+  },
+  Almarai: {
+    url: "https://fonts.googleapis.com/css2?family=Almarai:wght@700;800&display=swap",
+    cssFamily: "'Almarai', sans-serif",
+  },
 };
 
 const TopLogoBadge: React.FC<{
@@ -119,7 +118,7 @@ const SegmentVisual: React.FC<{
   accentOrange: string;
   lightText: string;
   primaryText: string;
-}> = ({ kind, isDark, isOrange, accentOrange, lightText, primaryText }) => {
+}> = ({ kind, isOrange, accentOrange, lightText, primaryText }) => {
   const frame = useCurrentFrame();
   const pulse = 1 + Math.sin(frame * 0.12) * 0.05;
   const sway = Math.sin(frame * 0.09) * 8;
@@ -179,7 +178,7 @@ const SegmentVisual: React.FC<{
             fill="#141414"
           />
           {[68, 108, 148, 188].map((x, idx) => {
-            const dropOffset = ((frame * 5 + idx * 14) % 44);
+            const dropOffset = (frame * 5 + idx * 14) % 44;
             return (
               <line
                 key={x}
@@ -275,17 +274,20 @@ const SegmentVisual: React.FC<{
       >
         <svg width="260" height="190" viewBox="0 0 260 190" fill="none">
           {[
-            { cx: 120, cy: 36, color: accentOrange, dy: 0 },
-            { cx: 185, cy: 96, color: accentOrange, dy: 6 },
-            { cx: 145, cy: 118, color: lightText, dy: -5 },
-            { cx: 82, cy: 150, color: lightText, dy: 4 },
-          ].map((d, i) => (
-            <path
-              key={i}
-              d={`M${d.cx} ${d.cy + Math.sin(frame * 0.12 + i) * 5} C${d.cx} ${d.cy + Math.sin(frame * 0.12 + i) * 5} ${d.cx - 14} ${d.cy + 20 + Math.sin(frame * 0.12 + i) * 5} ${d.cx - 14} ${d.cy + 29 + Math.sin(frame * 0.12 + i) * 5} C${d.cx - 14} ${d.cy + 37 + Math.sin(frame * 0.12 + i) * 5} ${d.cx - 8} ${d.cy + 43 + Math.sin(frame * 0.12 + i) * 5} ${d.cx} ${d.cy + 43 + Math.sin(frame * 0.12 + i) * 5} C${d.cx + 8} ${d.cy + 43 + Math.sin(frame * 0.12 + i) * 5} ${d.cx + 14} ${d.cy + 37 + Math.sin(frame * 0.12 + i) * 5} ${d.cx + 14} ${d.cy + 29 + Math.sin(frame * 0.12 + i) * 5} C${d.cx + 14} ${d.cy + 20 + Math.sin(frame * 0.12 + i) * 5} ${d.cx} ${d.cy + Math.sin(frame * 0.12 + i) * 5} ${d.cx} ${d.cy + Math.sin(frame * 0.12 + i) * 5} Z`}
-              fill={d.color}
-            />
-          ))}
+            { cx: 120, cy: 36, color: accentOrange },
+            { cx: 185, cy: 96, color: accentOrange },
+            { cx: 145, cy: 118, color: lightText },
+            { cx: 82, cy: 150, color: lightText },
+          ].map((d, i) => {
+            const dy = Math.sin(frame * 0.12 + i) * 5;
+            return (
+              <path
+                key={i}
+                d={`M${d.cx} ${d.cy + dy} C${d.cx} ${d.cy + dy} ${d.cx - 14} ${d.cy + 20 + dy} ${d.cx - 14} ${d.cy + 29 + dy} C${d.cx - 14} ${d.cy + 37 + dy} ${d.cx - 8} ${d.cy + 43 + dy} ${d.cx} ${d.cy + 43 + dy} C${d.cx + 8} ${d.cy + 43 + dy} ${d.cx + 14} ${d.cy + 37 + dy} ${d.cx + 14} ${d.cy + 29 + dy} C${d.cx + 14} ${d.cy + 20 + dy} ${d.cx} ${d.cy + dy} ${d.cx} ${d.cy + dy} Z`}
+                fill={d.color}
+              />
+            );
+          })}
         </svg>
       </div>
     );
@@ -311,9 +313,9 @@ const StorySegmentView: React.FC<{
       ? props.palette.orangeBg
       : props.palette.creamBg;
 
-  const baseTextColor = isDark || isOrange ? props.palette.lightText : props.palette.primaryText;
+  const baseTextColor =
+    isDark || isOrange ? props.palette.lightText : props.palette.primaryText;
 
-  // حركة كاميرا خفيفة مستمرة تمنع السكون التام وتحافظ على وضوح النص
   const cameraScale = 1 + Math.sin(frame * 0.035) * 0.014;
   const cameraY = Math.cos(frame * 0.03) * 8;
 
@@ -394,19 +396,20 @@ const StorySegmentView: React.FC<{
             const fontSize =
               line.size === "lg" ? 92 : line.size === "sm" ? 48 : 60;
 
-            const color = showVerseCard && isDark
-              ? line.highlight
-                ? props.palette.accentOrange
-                : line.muted
-                  ? props.palette.mutedText
-                  : props.palette.primaryText
-              : line.highlight
-                ? isOrange
-                  ? props.palette.lightText
-                  : props.palette.accentOrange
-                : line.muted
-                  ? props.palette.mutedText
-                  : baseTextColor;
+            const color =
+              showVerseCard && isDark
+                ? line.highlight
+                  ? props.palette.accentOrange
+                  : line.muted
+                    ? props.palette.mutedText
+                    : props.palette.primaryText
+                : line.highlight
+                  ? isOrange
+                    ? props.palette.lightText
+                    : props.palette.accentOrange
+                  : line.muted
+                    ? props.palette.mutedText
+                    : baseTextColor;
 
             return (
               <div
@@ -458,17 +461,18 @@ const StorySegmentView: React.FC<{
 };
 
 export const HikayaTemplate: React.FC<HikayaAyyubProps> = (props) => {
-  const [fontHandle] = useState(() => delayRender("Loading Arabic font"));
-  const fontFamily = resolveFontFamily(props.fontFamilyName);
-
-  useEffect(() => {
-    continueRender(fontHandle);
-  }, [fontHandle]);
-
+  const fontConfig = FONT_CSS_MAP[props.fontFamilyName] ?? FONT_CSS_MAP.Cairo;
   let cursorFrame = 0;
 
   return (
-    <AbsoluteFill style={{ backgroundColor: props.palette.creamBg }}>
+    <AbsoluteFill
+      style={{
+        backgroundColor: props.palette.creamBg,
+        fontFamily: fontConfig.cssFamily,
+      }}
+    >
+      <style>{`@import url('${fontConfig.url}');`}</style>
+
       <TopLogoBadge
         logoSrc={props.logoSrc}
         channelName={props.channelName}
@@ -476,7 +480,7 @@ export const HikayaTemplate: React.FC<HikayaAyyubProps> = (props) => {
         creamBg={props.palette.creamBg}
         accentOrange={props.palette.accentOrange}
         primaryText={props.palette.primaryText}
-        fontFamily={fontFamily}
+        fontFamily={fontConfig.cssFamily}
       />
 
       {props.segments.map((segment) => {
@@ -492,7 +496,7 @@ export const HikayaTemplate: React.FC<HikayaAyyubProps> = (props) => {
             <StorySegmentView
               segment={segment}
               props={props}
-              fontFamily={fontFamily}
+              fontFamily={fontConfig.cssFamily}
             />
           </Sequence>
         );
