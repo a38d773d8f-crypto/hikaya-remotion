@@ -30,8 +30,8 @@ export interface HikayaAyyubProps {
   channelName: string;
   subtitle: string;
   handle: string;
-  logoSrc: string;fontFamilyName: "Cairo",
- (مثال: "Cairo" | "Tajawal" | "IBM Plex Sans Arabic" | "Almarai") */
+  logoSrc: string;
+  fontFamilyName: "Cairo",
   fontFamilyName: "Cairo" | "Tajawal" | "IBM Plex Sans Arabic" | "Almarai";
   palette: {
     creamBg: string;
