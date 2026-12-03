@@ -1,11 +1,16 @@
 import React from "react";
 import { Composition } from "remotion";
-import { HikayaTemplate, type HikayaProps } from "./HikayaTemplate";
-import { episodeProps, TOTAL_FRAMES } from "./episodeProps";
+import { HikayaTemplate } from "./HikayaTemplate";
+import {
+  episodeProps,
+  FPS,
+  TOTAL_FRAMES,
+  type HikayaAyyubProps,
+} from "./episodeProps";
 
 (globalThis as { React?: typeof React }).React = React;
 
-export const HikayaAllImanStory: React.FC<HikayaProps> = (props) => {
+export const HikayaAlImanStory: React.FC<HikayaAyyubProps> = (props) => {
   return <HikayaTemplate {...props} />;
 };
 
@@ -13,9 +18,9 @@ export const RemotionRoot: React.FC = () => {
   return (
     <Composition
       id="HikayaAlImanStory"
-      component={HikayaAllImanStory}
+      component={HikayaAlImanStory}
       durationInFrames={TOTAL_FRAMES}
-      fps={30}
+      fps={FPS}
       width={1080}
       height={1920}
       defaultProps={episodeProps}
