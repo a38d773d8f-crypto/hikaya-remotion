@@ -1,589 +1,502 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   AbsoluteFill,
-  Audio,
   Img,
   Sequence,
+  continueRender,
+  delayRender,
   interpolate,
   spring,
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import type { HikayaBeat, HikayaProps, VisualIconKey } from "./episodeProps";
+import { loadFont as loadCairo } from "@remotion/google-fonts/Cairo";
+import { loadFont as loadTajawal } from "@remotion/google-fonts/Tajawal";
+import { loadFont as loadIbmPlex } from "@remotion/google-fonts/IBMPlexSansArabic";
+import { loadFont as loadAlmarai } from "@remotion/google-fonts/Almarai";
+import type {
+  HikayaAyyubProps,
+  StorySegment,
+  StoryVisualKind,
+} from "./episodeProps";
 
-const KeywordIllustration: React.FC<{
-  icon: VisualIconKey;
-  accentColor: string;
-  strokeColor: string;
-}> = ({ icon, accentColor, strokeColor }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-
-  const drawProgress = interpolate(frame, [4, 34], [1, 0], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-
-  const popScale = spring({
-    frame,
-    fps,
-    config: { damping: 12, stiffness: 170 },
-  });
-
-  const floatY = Math.sin(frame * 0.09) * 7;
-  const dashArray = 440;
-
-  if (icon === "none") return null;
-
-  return (
-    <div
-      style={{
-        transform: `translateY(${floatY}px) scale(${interpolate(popScale, [0, 1], [0.8, 1])})`,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        width: 260,
-        height: 260,
-        borderRadius: 40,
-        backgroundColor: "rgba(176, 125, 79, 0.12)",
-        border: `2px solid ${accentColor}45`,
-      }}
-    >
-      <svg
-        width="184"
-        height="184"
-        viewBox="0 0 180 180"
-        fill="none"
-        strokeDasharray={dashArray}
-        strokeDashoffset={drawProgress * dashArray}
-      >
-        {icon === "mountain" && (
-          <>
-            <path
-              d="M18 142 L68 56 L102 106 L124 74 L162 142 Z"
-              stroke={strokeColor}
-              strokeWidth="5"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M68 56 L55 82 L68 76 L81 82 Z"
-              stroke={accentColor}
-              strokeWidth="4"
-              strokeLinejoin="round"
-            />
-            <line
-              x1="12"
-              y1="148"
-              x2="168"
-              y2="148"
-              stroke={accentColor}
-              strokeWidth="4"
-              strokeLinecap="round"
-            />
-          </>
-        )}
-
-        {icon === "sun" && (
-          <>
-            <circle
-              cx="90"
-              cy="92"
-              r="34"
-              stroke={accentColor}
-              strokeWidth="5"
-            />
-            <line x1="90" y1="22" x2="90" y2="42" stroke={strokeColor} strokeWidth="5" strokeLinecap="round" />
-            <line x1="90" y1="142" x2="90" y2="162" stroke={strokeColor} strokeWidth="5" strokeLinecap="round" />
-            <line x1="20" y1="92" x2="40" y2="92" stroke={strokeColor} strokeWidth="5" strokeLinecap="round" />
-            <line x1="140" y1="92" x2="160" y2="92" stroke={strokeColor} strokeWidth="5" strokeLinecap="round" />
-            <line x1="40" y1="42" x2="54" y2="56" stroke={accentColor} strokeWidth="4.5" strokeLinecap="round" />
-            <line x1="126" y1="128" x2="140" y2="142" stroke={accentColor} strokeWidth="4.5" strokeLinecap="round" />
-            <line x1="140" y1="42" x2="126" y2="56" stroke={accentColor} strokeWidth="4.5" strokeLinecap="round" />
-            <line x1="54" y1="128" x2="40" y2="142" stroke={accentColor} strokeWidth="4.5" strokeLinecap="round" />
-          </>
-        )}
-
-        {icon === "key" && (
-          <>
-            <circle
-              cx="56"
-              cy="90"
-              r="28"
-              stroke={accentColor}
-              strokeWidth="5"
-            />
-            <circle
-              cx="56"
-              cy="90"
-              r="9"
-              stroke={strokeColor}
-              strokeWidth="4"
-            />
-            <line x1="84" y1="90" x2="152" y2="90" stroke={strokeColor} strokeWidth="5" strokeLinecap="round" />
-            <line x1="126" y1="90" x2="126" y2="116" stroke={accentColor} strokeWidth="5" strokeLinecap="round" />
-            <line x1="146" y1="90" x2="146" y2="112" stroke={accentColor} strokeWidth="5" strokeLinecap="round" />
-          </>
-        )}
-
-        {icon === "heart" && (
-          <path
-            d="M90 146 C90 146 32 108 32 66 C32 45 48 32 66 32 C78 32 86 39 90 47 C94 39 102 32 114 32 C132 32 148 45 148 66 C148 108 90 146 90 146 Z"
-            stroke={accentColor}
-            strokeWidth="5"
-            strokeLinejoin="round"
-          />
-        )}
-
-        {icon === "compass" && (
-          <>
-            <circle cx="90" cy="90" r="54" stroke={strokeColor} strokeWidth="5" />
-            <polygon
-              points="90,46 104,90 90,134 76,90"
-              stroke={accentColor}
-              strokeWidth="4.5"
-              strokeLinejoin="round"
-            />
-          </>
-        )}
-      </svg>
-    </div>
-  );
+const resolveFontFamily = (
+  name: HikayaAyyubProps["fontFamilyName"]
+): string => {
+  switch (name) {
+    case "Tajawal":
+      return loadTajawal("normal", { weights: ["500", "700", "800"] }).fontFamily;
+    case "IBM Plex Sans Arabic":
+      return loadIbmPlex("normal", { weights: ["500", "700"] }).fontFamily;
+    case "Almarai":
+      return loadAlmarai("normal", { weights: ["700", "800"] }).fontFamily;
+    case "Cairo":
+    default:
+      return loadCairo("normal", { weights: ["600", "700", "800", "900"] })
+        .fontFamily;
+  }
 };
 
-const WordByWordCameraText: React.FC<{
-  text: string;
-  startFrame: number;
-  framesPerWord?: number;
-  fontSize: number;
-  fontWeight?: number;
-  color: string;
-  highlightColor: string;
-  keyword?: string;
+const TopLogoBadge: React.FC<{
+  logoSrc: string;
+  channelName: string;
+  subtitle: string;
+  creamBg: string;
+  accentOrange: string;
+  primaryText: string;
+  fontFamily: string;
 }> = ({
-  text,
-  startFrame,
-  framesPerWord = 5,
-  fontSize,
-  fontWeight = 800,
-  color,
-  highlightColor,
-  keyword,
+  logoSrc,
+  channelName,
+  subtitle,
+  creamBg,
+  accentOrange,
+  primaryText,
+  fontFamily,
 }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const words = text.trim().split(/\s+/).filter(Boolean);
-
-  const rawActiveIndex = Math.max(
-    0,
-    Math.min(
-      words.length - 1,
-      Math.floor((frame - startFrame) / Math.max(1, framesPerWord))
-    )
-  );
-
-  const cameraProgress = spring({
-    frame: Math.max(0, frame - startFrame),
-    fps,
-    config: { damping: 18, stiffness: 150 },
-  });
-
-  const normalizedProgress =
-    words.length > 1 ? rawActiveIndex / (words.length - 1) : 0.5;
-  const cameraPanX =
-    interpolate(normalizedProgress, [0, 1], [16, -16]) * cameraProgress;
-  const cameraZoom = 1.02 + Math.sin((frame - startFrame) * 0.07) * 0.015;
+  const microFloat = Math.sin(frame * 0.08) * 3;
 
   return (
     <div
       style={{
-        overflow: "hidden",
-        padding: "10px 8px",
-        width: "100%",
+        position: "absolute",
+        top: 90,
+        left: "50%",
+        transform: `translateX(-50%) translateY(${microFloat}px)`,
+        zIndex: 20,
+        width: 196,
+        height: 196,
+        borderRadius: 999,
+        backgroundColor: creamBg,
+        border: `4px solid ${accentOrange}55`,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        boxShadow: "0 12px 28px rgba(0,0,0,0.22)",
+        fontFamily,
       }}
     >
+      <Img
+        src={logoSrc}
+        style={{
+          width: 104,
+          height: 104,
+          objectFit: "contain",
+        }}
+      />
       <div
         style={{
-          display: "flex",
-          flexWrap: "wrap",
-          justifyContent: "center",
-          gap: "12px 16px",
-          transform: `scale(${cameraZoom}) translateX(${cameraPanX}px)`,
-          transformOrigin: "center center",
+          fontSize: 22,
+          fontWeight: 900,
+          color: primaryText,
+          lineHeight: 1.15,
+          marginTop: -4,
         }}
       >
-        {words.map((word, index) => {
-          const wordAppearFrame = startFrame + index * framesPerWord;
-          const isVisible = frame >= wordAppearFrame;
-          const isCurrent =
-            frame >= wordAppearFrame &&
-            frame < wordAppearFrame + framesPerWord * 1.6;
-          const isKeyword =
-            Boolean(keyword) &&
-            word.replace(/[^\u0600-\u06FF]/g, "").includes(keyword!);
-
-          const pop = spring({
-            frame: Math.max(0, frame - wordAppearFrame),
-            fps,
-            config: { damping: 11, stiffness: 220, mass: 0.7 },
-          });
-
-          const scale = !isVisible
-            ? 0.4
-            : isCurrent
-              ? interpolate(pop, [0, 1], [0.7, 1.12])
-              : interpolate(pop, [0, 1], [0.7, 1.0]);
-
-          const translateY = !isVisible
-            ? 26
-            : interpolate(pop, [0, 1], [24, 0]);
-
-          return (
-            <span
-              key={`${word}-${index}`}
-              style={{
-                display: "inline-block",
-                opacity: isVisible ? 1 : 0,
-                fontSize,
-                fontWeight,
-                lineHeight: 1.35,
-                color: isKeyword || isCurrent ? highlightColor : color,
-                backgroundColor: isKeyword
-                  ? "rgba(176, 125, 79, 0.16)"
-                  : "transparent",
-                borderRadius: isKeyword ? 14 : 0,
-                padding: isKeyword ? "0 10px" : "0 2px",
-                transform: `translateY(${translateY}px) scale(${scale})`,
-              }}
-            >
-              {word}
-            </span>
-          );
-        })}
+        {channelName}
+      </div>
+      <div
+        style={{
+          fontSize: 15,
+          fontWeight: 700,
+          color: primaryText,
+          opacity: 0.85,
+          lineHeight: 1.2,
+        }}
+      >
+        {subtitle}
       </div>
     </div>
   );
 };
 
-const BeatScene: React.FC<{
-  beat: HikayaBeat;
-  palette: HikayaProps["palette"];
-}> = ({ beat, palette }) => {
+const SegmentVisual: React.FC<{
+  kind: StoryVisualKind;
+  isDark: boolean;
+  isOrange: boolean;
+  accentOrange: string;
+  lightText: string;
+  primaryText: string;
+}> = ({ kind, isDark, isOrange, accentOrange, lightText, primaryText }) => {
+  const frame = useCurrentFrame();
+  const pulse = 1 + Math.sin(frame * 0.12) * 0.05;
+  const sway = Math.sin(frame * 0.09) * 8;
+
+  if (kind === "none") return null;
+
+  if (kind === "sun") {
+    return (
+      <div
+        style={{
+          marginTop: 48,
+          transform: `scale(${pulse}) rotate(${frame * 0.6}deg)`,
+          display: "flex",
+          justifyContent: "center",
+        }}
+      >
+        <svg width="170" height="170" viewBox="0 0 160 160" fill="none">
+          <circle cx="80" cy="80" r="34" fill={accentOrange} />
+          {Array.from({ length: 12 }).map((_, i) => {
+            const angle = (i * 30 * Math.PI) / 180;
+            const x1 = 80 + Math.cos(angle) * 46;
+            const y1 = 80 + Math.sin(angle) * 46;
+            const x2 = 80 + Math.cos(angle) * 64;
+            const y2 = 80 + Math.sin(angle) * 64;
+            return (
+              <line
+                key={i}
+                x1={x1}
+                y1={y1}
+                x2={x2}
+                y2={y2}
+                stroke={accentOrange}
+                strokeWidth="7"
+                strokeLinecap="round"
+              />
+            );
+          })}
+        </svg>
+      </div>
+    );
+  }
+
+  if (kind === "rain_cloud") {
+    return (
+      <div
+        style={{
+          marginTop: 42,
+          transform: `translateX(${sway}px)`,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+        }}
+      >
+        <svg width="260" height="220" viewBox="0 0 260 220" fill="none">
+          <path
+            d="M68 128 H196 C216 128 230 113 230 95 C230 78 217 65 200 63 C194 38 171 20 144 20 C118 20 96 36 89 60 C84 58 78 57 72 57 C48 57 30 75 30 96 C30 114 46 128 68 128 Z"
+            fill="#141414"
+          />
+          {[68, 108, 148, 188].map((x, idx) => {
+            const dropOffset = ((frame * 5 + idx * 14) % 44);
+            return (
+              <line
+                key={x}
+                x1={x}
+                y1={145 + dropOffset}
+                x2={x - 4}
+                y2={161 + dropOffset}
+                stroke={isOrange ? "#FFD9C8" : accentOrange}
+                strokeWidth="5"
+                strokeLinecap="round"
+                opacity={1 - dropOffset / 50}
+              />
+            );
+          })}
+        </svg>
+      </div>
+    );
+  }
+
+  if (kind === "hourglass") {
+    const sandProgress = interpolate((frame % 120) / 120, [0, 1], [0, 1]);
+    return (
+      <div
+        style={{
+          marginTop: 42,
+          transform: `scale(${1 + Math.sin(frame * 0.1) * 0.02})`,
+          display: "flex",
+          justifyContent: "center",
+        }}
+      >
+        <svg width="160" height="210" viewBox="0 0 160 210" fill="none">
+          <line x1="30" y1="24" x2="130" y2="24" stroke={primaryText} strokeWidth="7" strokeLinecap="round" />
+          <line x1="30" y1="186" x2="130" y2="186" stroke={primaryText} strokeWidth="7" strokeLinecap="round" />
+          <path
+            d="M42 24 L118 24 L84 105 L118 186 L42 186 L76 105 Z"
+            stroke={primaryText}
+            strokeWidth="6"
+            strokeLinejoin="round"
+          />
+          <polygon
+            points={`80,115 ${50 + sandProgress * 22},180 ${110 - sandProgress * 22},180`}
+            fill="#F4C98C"
+          />
+          <line x1="80" y1="105" x2="80" y2="180" stroke={accentOrange} strokeWidth="4" />
+        </svg>
+      </div>
+    );
+  }
+
+  if (kind === "candle") {
+    const glowScale = 1 + Math.sin(frame * 0.22) * 0.08;
+    return (
+      <div
+        style={{
+          marginTop: 48,
+          display: "flex",
+          justifyContent: "center",
+          position: "relative",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            width: 340,
+            height: 340,
+            borderRadius: 999,
+            background:
+              "radial-gradient(circle, rgba(240,78,24,0.22) 0%, rgba(240,78,24,0) 70%)",
+            transform: `scale(${glowScale})`,
+            top: -50,
+          }}
+        />
+        <svg width="140" height="240" viewBox="0 0 140 240" fill="none">
+          <path
+            d="M70 24 C84 44 86 64 70 76 C54 64 56 44 70 24 Z"
+            fill={accentOrange}
+            transform={`translate(70 50) scale(${glowScale}) translate(-70 -50)`}
+          />
+          <rect x="46" y="84" width="48" height="132" rx="8" fill={lightText} />
+        </svg>
+      </div>
+    );
+  }
+
+  if (kind === "water_drops") {
+    return (
+      <div
+        style={{
+          marginTop: 44,
+          display: "flex",
+          justifyContent: "center",
+        }}
+      >
+        <svg width="260" height="190" viewBox="0 0 260 190" fill="none">
+          {[
+            { cx: 120, cy: 36, color: accentOrange, dy: 0 },
+            { cx: 185, cy: 96, color: accentOrange, dy: 6 },
+            { cx: 145, cy: 118, color: lightText, dy: -5 },
+            { cx: 82, cy: 150, color: lightText, dy: 4 },
+          ].map((d, i) => (
+            <path
+              key={i}
+              d={`M${d.cx} ${d.cy + Math.sin(frame * 0.12 + i) * 5} C${d.cx} ${d.cy + Math.sin(frame * 0.12 + i) * 5} ${d.cx - 14} ${d.cy + 20 + Math.sin(frame * 0.12 + i) * 5} ${d.cx - 14} ${d.cy + 29 + Math.sin(frame * 0.12 + i) * 5} C${d.cx - 14} ${d.cy + 37 + Math.sin(frame * 0.12 + i) * 5} ${d.cx - 8} ${d.cy + 43 + Math.sin(frame * 0.12 + i) * 5} ${d.cx} ${d.cy + 43 + Math.sin(frame * 0.12 + i) * 5} C${d.cx + 8} ${d.cy + 43 + Math.sin(frame * 0.12 + i) * 5} ${d.cx + 14} ${d.cy + 37 + Math.sin(frame * 0.12 + i) * 5} ${d.cx + 14} ${d.cy + 29 + Math.sin(frame * 0.12 + i) * 5} C${d.cx + 14} ${d.cy + 20 + Math.sin(frame * 0.12 + i) * 5} ${d.cx} ${d.cy + Math.sin(frame * 0.12 + i) * 5} ${d.cx} ${d.cy + Math.sin(frame * 0.12 + i) * 5} Z`}
+              fill={d.color}
+            />
+          ))}
+        </svg>
+      </div>
+    );
+  }
+
+  return null;
+};
+
+const StorySegmentView: React.FC<{
+  segment: StorySegment;
+  props: HikayaAyyubProps;
+  fontFamily: string;
+}> = ({ segment, props, fontFamily }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
 
-  const isDark = beat.theme === "dark";
-  const bgColor = isDark ? palette.darkBg : palette.creamBg;
-  const textColor = isDark ? palette.lightText : palette.primaryText;
-  const subColor = isDark ? "rgba(253, 248, 240, 0.78)" : palette.mutedText;
+  const isDark = segment.bg === "dark";
+  const isOrange = segment.bg === "orange";
 
-  const enterSpring = spring({
-    frame,
-    fps,
-    config: { damping: 15, stiffness: 195 },
-  });
+  const bgColor = isDark
+    ? props.palette.darkBg
+    : isOrange
+      ? props.palette.orangeBg
+      : props.palette.creamBg;
 
-  const exitOpacity = interpolate(
+  const baseTextColor = isDark || isOrange ? props.palette.lightText : props.palette.primaryText;
+
+  // حركة كاميرا خفيفة مستمرة تمنع السكون التام وتحافظ على وضوح النص
+  const cameraScale = 1 + Math.sin(frame * 0.035) * 0.014;
+  const cameraY = Math.cos(frame * 0.03) * 8;
+
+  const fadeOut = interpolate(
     frame,
-    [durationInFrames - 7, durationInFrames],
+    [durationInFrames - 8, durationInFrames],
     [1, 0],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
 
-  const bgDriftX = Math.sin(frame * 0.05) * 30;
-  const bgDriftY = Math.cos(frame * 0.04) * 24;
-  const ringRotate = frame * 1.6;
-
-  const titleWordsCount = beat.title.trim().split(/\s+/).length;
-  const subtitleStartFrame = Math.min(
-    durationInFrames - 28,
-    10 + titleWordsCount * 5
-  );
+  const showVerseCard = segment.visual === "verse_frame";
 
   return (
     <AbsoluteFill
       style={{
         backgroundColor: bgColor,
         direction: "rtl",
-        opacity: exitOpacity,
+        fontFamily,
+        opacity: fadeOut,
         overflow: "hidden",
       }}
     >
       <div
         style={{
-          position: "absolute",
-          inset: -80,
-          transform: `translate(${bgDriftX}px, ${bgDriftY}px)`,
-          background: isDark
-            ? "radial-gradient(circle at 75% 25%, rgba(176,125,79,0.24), transparent 55%), radial-gradient(circle at 20% 80%, rgba(176,125,79,0.14), transparent 50%)"
-            : "radial-gradient(circle at 80% 20%, rgba(176,125,79,0.22), transparent 55%), radial-gradient(circle at 15% 85%, rgba(42,29,19,0.09), transparent 50%)",
-        }}
-      />
-
-      <div
-        style={{
-          position: "absolute",
-          top: 170,
-          left: 70,
-          width: 140,
-          height: 140,
-          borderRadius: 999,
-          border: `2px dashed ${palette.accentGold}55`,
-          transform: `rotate(${ringRotate}deg)`,
-        }}
-      />
-
-      <div
-        style={{
-          position: "relative",
-          zIndex: 2,
           flex: 1,
           display: "flex",
           flexDirection: "column",
-          justifyContent: "space-between",
           alignItems: "center",
-          padding: "110px 56px 140px",
-          transform: `translateY(${interpolate(enterSpring, [0, 1], [36, 0])}px)`,
+          justifyContent: "center",
+          padding: "290px 52px 110px",
+          transform: `scale(${cameraScale}) translateY(${cameraY}px)`,
         }}
       >
-        <div
-          style={{
-            backgroundColor: palette.accentGold,
-            color: "#FFFFFF",
-            fontSize: 34,
-            fontWeight: 700,
-            padding: "10px 30px",
-            borderRadius: 999,
-            boxShadow: "0 8px 24px rgba(0,0,0,0.12)",
-          }}
-        >
-          {beat.tag}
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: 16,
-          }}
-        >
-          <KeywordIllustration
-            icon={beat.visualIcon}
-            accentColor={palette.accentGold}
-            strokeColor={textColor}
-          />
-          {beat.keyword && (
-            <div
-              style={{
-                fontSize: 28,
-                fontWeight: 700,
-                color: palette.accentGold,
-              }}
-            >
-              ✦ {beat.keyword}
-            </div>
-          )}
-        </div>
+        {showVerseCard && (
+          <div style={{ marginBottom: 14 }}>
+            <svg width="110" height="44" viewBox="0 0 110 44" fill="none">
+              <path
+                d="M42 8 C26 8 16 18 16 30 C16 37 22 41 30 41 C23 38 20 33 20 27 C20 18 28 11 42 8 Z"
+                fill={props.palette.accentOrange}
+              />
+              <polygon
+                points="76,12 79,19 87,19 81,24 83,32 76,27 69,32 71,24 65,19 73,19"
+                fill={props.palette.accentOrange}
+              />
+            </svg>
+          </div>
+        )}
 
         <div
           style={{
             width: "100%",
+            minHeight: showVerseCard ? 660 : undefined,
+            backgroundColor: showVerseCard
+              ? isDark
+                ? props.palette.creamBg
+                : "transparent"
+              : "transparent",
+            border: showVerseCard
+              ? `4px solid ${props.palette.accentOrange}`
+              : "none",
+            borderRadius: showVerseCard ? 36 : 0,
+            padding: showVerseCard ? "44px 32px" : "12px 8px",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            gap: 28,
+            justifyContent: showVerseCard ? "flex-start" : "center",
+            gap: 18,
           }}
         >
-          <WordByWordCameraText
-            text={beat.title}
-            startFrame={5}
-            framesPerWord={5}
-            fontSize={64}
-            fontWeight={800}
-            color={textColor}
-            highlightColor={palette.accentGold}
-            keyword={beat.keyword}
-          />
+          {segment.lines.map((line, index) => {
+            const visible = frame >= line.startOffsetFrames;
+            const pop = spring({
+              frame: Math.max(0, frame - line.startOffsetFrames),
+              fps,
+              config: { damping: 14, stiffness: 180 },
+            });
 
-          {beat.subtitle && (
-            <WordByWordCameraText
-              text={beat.subtitle}
-              startFrame={subtitleStartFrame}
-              framesPerWord={5}
-              fontSize={38}
-              fontWeight={600}
-              color={subColor}
-              highlightColor={palette.accentGold}
-            />
-          )}
+            const fontSize =
+              line.size === "lg" ? 92 : line.size === "sm" ? 48 : 60;
 
-          {beat.bullets && beat.bullets.length > 0 && (
-            <div
-              style={{
-                width: "100%",
-                display: "flex",
-                flexDirection: "column",
-                gap: 18,
-                marginTop: 8,
-              }}
-            >
-              {beat.bullets.map((bullet, idx) => {
-                const bulletStart = subtitleStartFrame + idx * 24;
-                return (
+            const color = showVerseCard && isDark
+              ? line.highlight
+                ? props.palette.accentOrange
+                : line.muted
+                  ? props.palette.mutedText
+                  : props.palette.primaryText
+              : line.highlight
+                ? isOrange
+                  ? props.palette.lightText
+                  : props.palette.accentOrange
+                : line.muted
+                  ? props.palette.mutedText
+                  : baseTextColor;
+
+            return (
+              <div
+                key={`${line.text}-${index}`}
+                style={{
+                  position: "relative",
+                  display: "inline-block",
+                  opacity: visible ? 1 : 0,
+                  fontSize,
+                  fontWeight: line.size === "lg" ? 900 : 800,
+                  lineHeight: 1.32,
+                  color,
+                  textAlign: "center",
+                  transform: `translateY(${visible ? interpolate(pop, [0, 1], [18, 0]) : 18}px) scale(${visible ? interpolate(pop, [0, 1], [0.92, 1]) : 0.92})`,
+                }}
+              >
+                <span>{line.text}</span>
+                {line.strike && visible && (
                   <div
-                    key={bullet}
                     style={{
-                      backgroundColor: isDark
-                        ? "rgba(255,255,255,0.06)"
-                        : "rgba(42,29,19,0.05)",
-                      borderRight: `6px solid ${palette.accentGold}`,
-                      borderRadius: 18,
-                      padding: "16px 24px",
+                      position: "absolute",
+                      left: "-4%",
+                      right: "-4%",
+                      top: "54%",
+                      height: 6,
+                      backgroundColor: props.palette.accentOrange,
+                      borderRadius: 4,
+                      transform: `scaleX(${interpolate(pop, [0, 1], [0, 1])})`,
+                      transformOrigin: "right center",
                     }}
-                  >
-                    <WordByWordCameraText
-                      text={`• ${bullet}`}
-                      startFrame={bulletStart}
-                      framesPerWord={4}
-                      fontSize={34}
-                      fontWeight={700}
-                      color={textColor}
-                      highlightColor={palette.accentGold}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          )}
+                  />
+                )}
+              </div>
+            );
+          })}
         </div>
-      </div>
-    </AbsoluteFill>
-  );
-};
 
-const OutroScene: React.FC<{
-  props: HikayaProps;
-}> = ({ props }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-
-  const pop = spring({
-    frame,
-    fps,
-    config: { damping: 13, stiffness: 180 },
-  });
-
-  const pulse = 1 + Math.sin(frame * 0.14) * 0.03;
-
-  return (
-    <AbsoluteFill
-      style={{
-        backgroundColor: props.palette.creamBg,
-        direction: "rtl",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "80px 56px",
-        gap: 28,
-      }}
-    >
-      <div
-        style={{
-          transform: `scale(${interpolate(pop, [0, 1], [0.7, 1]) * pulse})`,
-          width: 170,
-          height: 170,
-          borderRadius: 999,
-          overflow: "hidden",
-          border: `4px solid ${props.palette.accentGold}`,
-          boxShadow: "0 12px 30px rgba(0,0,0,0.12)",
-        }}
-      >
-        <Img
-          src={props.logoSrc}
-          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+        <SegmentVisual
+          kind={segment.visual}
+          isDark={isDark}
+          isOrange={isOrange}
+          accentOrange={props.palette.accentOrange}
+          lightText={props.palette.lightText}
+          primaryText={props.palette.primaryText}
         />
       </div>
-
-      <div
-        style={{
-          fontSize: 58,
-          fontWeight: 800,
-          color: props.palette.primaryText,
-          textAlign: "center",
-        }}
-      >
-        {props.channelName}
-      </div>
-
-      <div
-        style={{
-          fontSize: 34,
-          color: props.palette.mutedText,
-          textAlign: "center",
-        }}
-      >
-        {props.subtitle}
-      </div>
-
-      <div
-        style={{
-          marginTop: 12,
-          backgroundColor: props.palette.primaryText,
-          color: props.palette.lightText,
-          fontSize: 32,
-          fontWeight: 700,
-          padding: "20px 36px",
-          borderRadius: 24,
-          textAlign: "center",
-        }}
-      >
-        {props.outroCta}
-      </div>
-
-      <div
-        dir="ltr"
-        style={{
-          fontSize: 32,
-          fontWeight: 700,
-          color: props.palette.accentGold,
-          marginTop: 8,
-        }}
-      >
-        {props.handle}
-      </div>
     </AbsoluteFill>
   );
 };
 
-export const HikayaTemplate: React.FC<HikayaProps> = (props) => {
+export const HikayaTemplate: React.FC<HikayaAyyubProps> = (props) => {
+  const [fontHandle] = useState(() => delayRender("Loading Arabic font"));
+  const fontFamily = resolveFontFamily(props.fontFamilyName);
+
+  useEffect(() => {
+    continueRender(fontHandle);
+  }, [fontHandle]);
+
   let cursorFrame = 0;
 
   return (
     <AbsoluteFill style={{ backgroundColor: props.palette.creamBg }}>
-      {props.audioSrc && <Audio src={props.audioSrc} volume={1} />}
+      <TopLogoBadge
+        logoSrc={props.logoSrc}
+        channelName={props.channelName}
+        subtitle={props.subtitle}
+        creamBg={props.palette.creamBg}
+        accentOrange={props.palette.accentOrange}
+        primaryText={props.palette.primaryText}
+        fontFamily={fontFamily}
+      />
 
-      {props.beats.map((beat) => {
+      {props.segments.map((segment) => {
         const from = cursorFrame;
-        cursorFrame += beat.durationInFrames;
+        cursorFrame += segment.durationInFrames;
 
         return (
           <Sequence
-            key={beat.id}
+            key={segment.id}
             from={from}
-            durationInFrames={beat.durationInFrames}
+            durationInFrames={segment.durationInFrames}
           >
-            <BeatScene beat={beat} palette={props.palette} />
+            <StorySegmentView
+              segment={segment}
+              props={props}
+              fontFamily={fontFamily}
+            />
           </Sequence>
         );
       })}
-
-      <Sequence
-        from={cursorFrame}
-        durationInFrames={props.outroDurationInFrames}
-      >
-        <OutroScene props={props} />
-      </Sequence>
     </AbsoluteFill>
   );
 };
