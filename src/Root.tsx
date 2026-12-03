@@ -1,3 +1,4 @@
+import React from "react";
 <Composition
   id="HikayaAlImanStory"
   component={HikayaAllImanStory}
